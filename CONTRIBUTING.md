@@ -7,7 +7,7 @@ a schedule that looks fine. Most of what follows exists to make those mistakes l
 
 - Read [CLAUDE.md](CLAUDE.md), especially the time model (`packages/core/src/domain/time.ts`)
   and the boundary rule: `packages/core` imports nothing from Electron or the database.
-- Setup, commands and the release process are in [README.md](README.md).
+- Setup, commands and the release process are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
   `npm install` also wires the git hooks.
 
 ## Making a change

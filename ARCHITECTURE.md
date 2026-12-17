@@ -2,7 +2,7 @@
 
 This document explains *why* ShiftNurse is built the way it is: the stack choices, the
 trade-offs weighed against them, and the invariants that keep the design intact as the app
-grows. For the practical "how do I run/build/ship it" guide, see [README.md](README.md). For
+grows. For the practical "how do I run/build/ship it" guide, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). For
 the day-to-day conventions and file-by-file map, see [CLAUDE.md](CLAUDE.md).
 
 ## The shape of the problem

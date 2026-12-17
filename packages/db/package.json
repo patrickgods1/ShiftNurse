@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Persistence for ShiftNurse: Drizzle schema, migrations and repositories over better-sqlite3. Owned by the Electron main process; never imported by the renderer.",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

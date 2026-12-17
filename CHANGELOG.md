@@ -54,6 +54,8 @@ tags. Each release's notes link here.
 
 ### Added
 
+- **Licence**: ShiftNurse is released under the Apache License 2.0; the licence text is included in the installed app (`resources/LICENSE`).
+
 #### Federal VA units
 
 - **VA (Title 38) preset** in Settings › Unit, which applies no state law: the cap on required
