@@ -19,7 +19,11 @@ import {
 export interface Fixture {
   handle: OpenedDatabase;
   seeded: SeedResult;
-  /** Active RNs, sorted by id so tests pick the same nurses every run. */
+  /**
+   * Active RNs, sorted by employee number so tests pick the same nurses every run. Not by id: ids
+   * are random UUIDs, so an id sort handed tests a different nurse each run, and one that needed
+   * an experienced RN failed whenever a new grad sorted into its place.
+   */
   rns: Nurse[];
   day: ShiftType;
   night: ShiftType;
@@ -32,7 +36,7 @@ export function openFixture(): Fixture {
   );
   const rns = listNursesForUnit(handle.db, seeded.unitId)
     .filter((n) => n.active && n.role === 'RN')
-    .sort((a, b) => a.id.localeCompare(b.id));
+    .sort((a, b) => a.employeeId.localeCompare(b.employeeId));
   const day = listShiftTypesForUnit(handle.db, seeded.unitId).find(
     (s) => s.active && !s.isNight && !s.isOnCall && s.durationHours === 12,
   );
