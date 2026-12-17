@@ -14,11 +14,9 @@ self-service later becomes an intake surface rather than a new data model.
 
 ## Where things are
 
-Milestones M1–M16 and M19–M44 are complete and green; the latest, **M44**, settled the deferred
-decisions and stated gaps in 15 phases, one PR per phase (`ROADMAP.md`). **M18 — Release
-hardening** is in progress (the 2026-10-03 release audit's fixes): its one open box is the
-copy-on-write `ScheduleView` follow-up (~505 ms median against a < 500 ms target). M17 (signing)
-won't be done (owner decision 2026-10-19).
+Milestones M1–M16 and M18–M44 are complete and green; the latest, **M44**, settled the deferred
+decisions and stated gaps in 15 phases, one PR per phase (`ROADMAP.md`). M17 (signing) won't be
+done (owner decision 2026-10-19).
 
 Detail lives next to the code, in CLAUDE.md files that load when you work in that folder:
 
