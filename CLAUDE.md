@@ -32,9 +32,11 @@ Detail lives next to the code, in CLAUDE.md files that load when you work in tha
 | `apps/desktop/` | Electron main/preload/renderer; `src/shared/api.ts` is the IPC contract — read it first. Packaging, smoke, backups, IPC conventions. |
 | `.github/`, `.githooks/` | CI/release workflows; pre-commit gate and AI reviewer |
 
-`README.md` is the build/run/ship guide for humans; `ARCHITECTURE.md` is the "why this stack"
-write-up. Keep them and these CLAUDE.md files in step: a milestone or convention change here should be reflected
-there when it affects setup, commands or the stack rationale.
+`docs/DEVELOPMENT.md` is the build/run/ship guide for humans (`docs/IT-GUIDE.md` covers
+deployment, `docs/FEATURES.md` the features and law presets, and `README.md` is the front page);
+`ARCHITECTURE.md` is the "why this stack" write-up. Keep them and these CLAUDE.md files in step: a
+milestone or convention change here should be reflected there when it affects setup, commands,
+deployment or the stack rationale.
 
 ## Architecture
 

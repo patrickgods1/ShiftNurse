@@ -2,7 +2,7 @@
 
 This document explains *why* ShiftNurse is built the way it is: the stack choices, the
 trade-offs weighed against them, and the invariants that keep the design intact as the app
-grows. For the practical "how do I run/build/ship it" guide, see [README.md](README.md). For
+grows. For the practical "how do I run/build/ship it" guide, see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). For
 the day-to-day conventions and file-by-file map, see [CLAUDE.md](CLAUDE.md).
 
 ## The shape of the problem
@@ -26,7 +26,7 @@ all live here as pure functions over plain data.
 
 Why this matters:
 
-- **v1 targets a local desktop app** (Windows 11 + macOS, offline, one unit's data on one
+- **v1 targets a local desktop app** (Windows 10/11 + macOS, offline, one unit's data on one
   machine) because that's the actual deployment the first real unit needs — no server to
   operate, no network dependency, works on a nurses' station with unreliable connectivity.
   Electron gets a single TypeScript/React codebase to both platforms without maintaining

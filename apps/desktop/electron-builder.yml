@@ -9,6 +9,9 @@
 # `--` passthrough).
 appId: com.shiftnurse.desktop
 productName: ShiftNurse
+# Without this electron-builder derives the copyright from package.json's `author`, which is
+# one person, not the project.
+copyright: Copyright 2026 The ShiftNurse Authors
 # The Windows installer names its folder after package.json's `name` (`@shiftnurse/desktop`
 # became `AppData\Local\Programs\@shiftnursedesktop`). Override it in the packaged metadata;
 # the app's name and data folder come from productName and are unchanged.
@@ -40,6 +43,9 @@ extraResources:
   # (scripts/fetch-cpsat.mjs); main resolves it from process.resourcesPath/cpsat.
   - from: .cpsat/target
     to: cpsat
+  # Apache-2.0 requires the licence text to travel with every copy we hand out, installed app included.
+  - from: ../../LICENSE
+    to: LICENSE
 asarUnpack:
   - '**/*.node'
 # Electron Fuses, flipped into the binary at package time (before signing, should the app ever be signed; it is unsigned by owner decision, 2026-10-19).
