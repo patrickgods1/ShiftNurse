@@ -50,12 +50,7 @@ import type { IsoDate, WeekendDefinition } from '../domain/time.js';
 
 /** Burdens where "more" is worse for the nurse and shares are compared against the team. */
 export type BurdenComponent =
-  | 'nights'
-  | 'weekends'
-  | 'holidays'
-  | 'onCall'
-  | 'undesirable'
-  | 'overtime';
+  'nights' | 'weekends' | 'holidays' | 'onCall' | 'undesirable' | 'overtime';
 
 /** Rates where "less" is worse for the nurse: how often they got what they asked for. */
 export type EquityComponent = 'preferences' | 'timeOff';

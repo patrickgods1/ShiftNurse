@@ -11,8 +11,7 @@ import type { Id } from '@shiftnurse/core';
 import type { DragEvent } from 'react';
 
 export type DragPayload =
-  | { kind: 'move'; assignmentId: Id; shiftTypeId: Id }
-  | { kind: 'create'; shiftTypeId: Id };
+  { kind: 'move'; assignmentId: Id; shiftTypeId: Id } | { kind: 'create'; shiftTypeId: Id };
 
 const DND_MIME = 'application/x-shiftnurse-assignment';
 

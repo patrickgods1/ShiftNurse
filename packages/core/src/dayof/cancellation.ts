@@ -23,12 +23,7 @@ import { compareSeniority } from '../roster/seniority.js';
 import type { Violation } from '../rules/types.js';
 
 export type CancellationTier =
-  | 'volunteer'
-  | 'agency'
-  | 'float'
-  | 'overtime'
-  | 'per_diem'
-  | 'rotation';
+  'volunteer' | 'agency' | 'float' | 'overtime' | 'per_diem' | 'rotation';
 
 export const DEFAULT_CANCELLATION_TIERS: readonly CancellationTier[] = [
   'volunteer',

@@ -29,8 +29,7 @@ type MethodFn<R extends Resource, M extends Method<R>> = RendererApi[R][M] exten
 
 /** What a call resolves to: the value itself, or a function of the call's arguments. */
 type Scripted<R extends Resource, M extends Method<R>> =
-  | ReturnType<MethodFn<R, M>>
-  | MethodFn<R, M>;
+  ReturnType<MethodFn<R, M>> | MethodFn<R, M>;
 
 /** Scripted values up front: `{ units: { list: [unit] } }`. */
 export type Responses = {

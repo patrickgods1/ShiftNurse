@@ -106,9 +106,7 @@ export function applyPlanEdits(
 }
 
 export type LastYearStatus =
-  | { kind: 'continues'; previous: Holiday }
-  | { kind: 'no-match' }
-  | { kind: 'first-year' };
+  { kind: 'continues'; previous: Holiday } | { kind: 'no-match' } | { kind: 'first-year' };
 
 /**
  * Which of last year's holidays this one continues, for the rotation. "No match" only when the
