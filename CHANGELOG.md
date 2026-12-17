@@ -482,6 +482,8 @@ tags. Each release's notes link here.
 - Each release's installers carry a build-provenance attestation:
   `gh attestation verify <file> -R patrickgods1/ShiftNurse` checks that a download was built from
   this repository (README › Installing).
+- Electron is updated to 44.13.2 (advisory GHSA-jr5w-w6x2-84p9, compromised certificates) and
+  undici, which Electron's installer uses, to 7.30.5 (several advisories fixed in 7.30.1).
 
 ## [0.1.0] - 2026-10-05
 
