@@ -3,7 +3,7 @@
 [![ci](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml)
 [![release](https://github.com/patrickgods1/ShiftNurse/actions/workflows/release.yml/badge.svg)](https://github.com/patrickgods1/ShiftNurse/actions/workflows/release.yml)
 
-A local desktop app (Electron, Windows 10/11 and macOS) that builds nurse unit schedules. It
+A local desktop app (Electron, Windows 11 and macOS) that builds nurse unit schedules. It
 generates a union/contract-compliant schedule for a scheduling period, scores the result for
 fairness across the team, prices it, and — when demand can't be met — presents ranked
 resolution options instead of an error.
@@ -120,7 +120,7 @@ The state and VA presets in Settings › Unit, and what each sets, are in [docs/
 Download the installer for your computer from the
 [releases page](https://github.com/patrickgods1/ShiftNurse/releases): `…-mac-arm64.dmg` for a Mac
 with Apple silicon (M1 or later), `…-mac-x64.dmg` for an Intel Mac, `…-win-x64.exe` for 64-bit
-Windows 10 or 11.
+Windows 11.
 
 Unsigned by owner decision (2026-10-19): the builds are not code-signed, so your computer warns that it cannot verify the developer the
 first time ShiftNurse opens:

@@ -26,7 +26,7 @@ all live here as pure functions over plain data.
 
 Why this matters:
 
-- **v1 targets a local desktop app** (Windows 10/11 + macOS, offline, one unit's data on one
+- **v1 targets a local desktop app** (Windows 11 + macOS, offline, one unit's data on one
   machine) because that's the actual deployment the first real unit needs — no server to
   operate, no network dependency, works on a nurses' station with unreliable connectivity.
   Electron gets a single TypeScript/React codebase to both platforms without maintaining

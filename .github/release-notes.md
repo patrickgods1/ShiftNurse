@@ -9,7 +9,7 @@ What changed in this version: see
 |---|---|
 | Mac with Apple silicon (M1 or later) | `ShiftNurse-{{VERSION}}-mac-arm64.dmg` |
 | Mac with an Intel processor | `ShiftNurse-{{VERSION}}-mac-x64.dmg` |
-| Windows 10/11 (64-bit) | `ShiftNurse-{{VERSION}}-win-x64.exe` |
+| Windows 11 (64-bit) | `ShiftNurse-{{VERSION}}-win-x64.exe` |
 
 Not sure which Mac you have? Apple menu › About This Mac: "Chip: Apple M…" is Apple silicon;
 "Processor: Intel…" is Intel.
