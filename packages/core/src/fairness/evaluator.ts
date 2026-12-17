@@ -11,9 +11,16 @@
  *
  * The numbers must equal `scoreFairness`'s exactly — a card's "before" is the Fairness page's
  * score — so nothing is approximated: a reused interim was computed from identical inputs by the
- * same function, the team pass (`burdenByNurse`) runs over the whole roster every time because
- * every deviation depends on the team totals, and the composite is `compositeScore`, which
- * `scoreFairness` itself uses. `evaluator.test.ts` checks equality against `scoreFairness`.
+ * same function, the team pass (`burdenByNurse`) runs over the whole roster for every version it
+ * has not seen because every deviation depends on the team totals, and the composite is
+ * `compositeScore`, which `scoreFairness` itself uses. `evaluator.test.ts` checks equality against
+ * `scoreFairness`.
+ *
+ * An analysis asks about far fewer versions than it simulates — every candidate that puts the
+ * same nurse on the same shift is the same version, ~2,700 questions about ~110 versions on the
+ * scenario period — so a version's scores are remembered by which interim each nurse has. Two
+ * versions with the same interim per nurse have the same input to every step after it, so the
+ * remembered answer is the one the team pass would give again, not an approximation of it.
  */
 
 import type { FairnessLedgerEntry, Id, Nurse } from '../domain/entities.js';
@@ -54,6 +61,14 @@ export interface FairnessScores {
 
 /** A nurse's interims are remembered per distinct set of period counters, up to this many. */
 const INTERIMS_PER_NURSE = 64;
+/** Versions whose scores are remembered; forgetting costs a team pass, never a wrong number. */
+const SCORES_REMEMBERED = 1024;
+
+/** An interim and a number no other interim of this evaluator has, to key a version by. */
+interface KeyedInterim {
+  interim: NurseInterim;
+  serial: number;
+}
 
 const COUNTER_KEYS = Object.keys(EMPTY_COUNTERS) as (keyof BurdenCounters)[];
 
@@ -70,7 +85,14 @@ export class FairnessEvaluator {
   private readonly scope: BurdenScope;
   private readonly absent: BurdenCounters;
   private readonly weights: FairnessWeights;
-  private readonly interims = new Map<Id, Map<string, NurseInterim>>();
+  private readonly interims = new Map<Id, Map<string, KeyedInterim>>();
+  /**
+   * Serials are never reused, so an interim rebuilt after its nurse's cache was cleared gets a
+   * new one and can never be mistaken for a version remembered under the old.
+   */
+  private nextSerial = 0;
+  /** Keyed by each nurse's interim serial, in `nurses` order: who carries what, not just totals. */
+  private readonly scores = new Map<string, FairnessScores>();
 
   constructor(input: FairnessEvaluatorInput) {
     this.nurses = input.nurses;
@@ -82,11 +104,19 @@ export class FairnessEvaluator {
     this.windows = historyWindows(input.history, input.scope.asOf, this.options.windowDays);
   }
 
-  /** Scores for one version of the period, given its counters (`deriveCounters`). */
+  /**
+   * Scores for one version of the period, given its counters (`deriveCounters`). A version seen
+   * before gets the very object it got then; callers read it and never change it.
+   */
   score(current: ReadonlyMap<Id, BurdenCounters>): FairnessScores {
-    const interims = this.nurses.map((nurse) =>
+    const keyed = this.nurses.map((nurse) =>
       this.interimFor(nurse, current.get(nurse.id) ?? this.absent),
     );
+    const versionKey = keyed.map((k) => k.serial).join(',');
+    const remembered = this.scores.get(versionKey);
+    if (remembered) return remembered;
+
+    const interims = keyed.map((k) => k.interim);
     const burden = burdenByNurse(interims, this.options);
 
     const byNurse = new Map<Id, number>();
@@ -102,10 +132,13 @@ export class FairnessEvaluator {
         comparableCount += 1;
       }
     }
-    return { mean: comparableCount > 0 ? comparableTotal / comparableCount : 0, byNurse };
+    const scores = { mean: comparableCount > 0 ? comparableTotal / comparableCount : 0, byNurse };
+    if (this.scores.size >= SCORES_REMEMBERED) this.scores.clear();
+    this.scores.set(versionKey, scores);
+    return scores;
   }
 
-  private interimFor(nurse: Nurse, counters: BurdenCounters): NurseInterim {
+  private interimFor(nurse: Nurse, counters: BurdenCounters): KeyedInterim {
     let byKey = this.interims.get(nurse.id);
     if (!byKey) {
       byKey = new Map();
@@ -115,7 +148,10 @@ export class FairnessEvaluator {
     const cached = byKey.get(key);
     if (cached) return cached;
     if (byKey.size >= INTERIMS_PER_NURSE) byKey.clear();
-    const interim = buildInterim(nurse, this.windows, this.options, this.scope, counters);
+    const interim = {
+      interim: buildInterim(nurse, this.windows, this.options, this.scope, counters),
+      serial: this.nextSerial++,
+    };
     byKey.set(key, interim);
     return interim;
   }

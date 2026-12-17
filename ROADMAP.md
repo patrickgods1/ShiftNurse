@@ -81,10 +81,9 @@ shiftnurse/
 
 ## Current state
 
-`packages/core`, `packages/db` and `apps/desktop` through M44 are green (M17 won't do,
-M18's last follow-up open): lint, typecheck and the full test suite pass in CI on Linux, macOS
-and Windows (`npm run check`; no count kept here — it went stale within a milestone the last
-time).
+`packages/core`, `packages/db` and `apps/desktop` through M44 are green (M17 won't do): lint,
+typecheck and the full test suite pass in CI on Linux, macOS and Windows (`npm run check`; no
+count kept here — it went stale within a milestone the last time).
 
 - [x] Monorepo scaffold (npm workspaces, TS project references, vitest)
 - [x] `domain/time.ts` — DST-safe wall-clock timeline, shift windows, configurable weekend definitions
@@ -486,7 +485,7 @@ banner ships (`main/updates.ts`); its box waits for a packaged build to show it 
 Fuses and the release gate landed first (review-fix phase 19). The banner box is verified by hand
 once v0.1.0 is installed and a later release is published.
 
-### M18 — Release hardening (in progress)
+### M18 — Release hardening ✅
 The 2026-10-03 release audit: data safety, renderer correctness, maintainability, tests, the
 manager's experience and the contract rules a real hospital would check first. One PR per phase.
 
@@ -550,9 +549,12 @@ manager's experience and the contract rules a real hospital would check first. O
       in loops — 2.5 s → ~640 ms on the scenario period; auto-resolve applies independent fixes
       per analysis (minutes → seconds). Target was < 500 ms: the rest is one full `ScheduleView`
       per simulated fix, which needs a copy-on-write view (follow-up below)
-- [ ] Follow-up: copy-on-write `ScheduleView` for simulated fixes, to reach < 500 ms (M44 phase 5:
+- [x] Follow-up: copy-on-write `ScheduleView` for simulated fixes, to reach < 500 ms (M44 phase 5:
       `ScheduleView.derive` landed, 1.17 s → ~505 ms median, output hash unchanged; the rest is
-      fairness scoring in `burden.ts`, shared with `scoreFairness`; box stays open until < 500 ms)
+      fairness scoring in `burden.ts`, shared with `scoreFairness`)
+      → ~420 ms median from ~510 ms (2026-12-17), output hash unchanged: `FairnessEvaluator`
+      remembers a version's scores by each nurse's interim, since an analysis asks ~2,700 times
+      about ~110 versions; `burden.ts` and the solvers untouched
 - [x] Named core exports (243, from ~470); conflicts engine indexes and `resolve.ts` split into
       candidates and scoring; shared audited update in `packages/db`
 - [x] Verify: SA + LNS output hashes unchanged on fixed inputs after every solver-touching change;

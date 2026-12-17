@@ -272,6 +272,8 @@ tags. Each release's notes link here.
 - Fixes can move a shift to another day of the same work week, and over-hours findings offer
   taking the nurse off a shift. A fix whose pay is unknown shows "up to $X" at the unit's highest
   rate and is never applied automatically.
+- Requests analyses faster: ranking the fixes for a period's conflicts takes about a fifth less
+  time (the test scenario period: ~510 ms → ~420 ms). The options and their order are unchanged.
 
 #### Today
 
