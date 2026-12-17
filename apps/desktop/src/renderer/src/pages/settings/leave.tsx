@@ -216,10 +216,12 @@ export default function LeavePanel() {
   const [draft, setDraft] = useState<Draft>(() => draftFrom(saved));
   const savedFingerprint = fingerprint(draftFrom(saved));
 
-  // Follow the saved policy: after Save, Use the default, or switching unit.
+  // Follow the saved policy: after Save, Use the default, or switching unit. A draft that already
+  // says what was saved is kept: `draftFrom` gives every rule a new key, so replacing it anyway
+  // (as this effect does on mount) remounts every rule editor and drops what was typed meanwhile.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `saved` is read through its fingerprint.
   useEffect(() => {
-    setDraft(draftFrom(saved));
+    setDraft((d) => (fingerprint(d) === savedFingerprint ? d : draftFrom(saved)));
   }, [unit.id, savedFingerprint]);
 
   const onUseDefault = async () => {

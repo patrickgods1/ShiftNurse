@@ -16,13 +16,7 @@ import type { Id, RatioRole, RatioRule, Tour } from '../domain/entities.js';
 
 /** One kind of protected edit; `protectedRatioChanges` lists them in this order, each once. */
 export type RatioChange =
-  | 'raised'
-  | 'rn-share-lowered'
-  | 'role'
-  | 'tier'
-  | 'tour'
-  | 're-cited'
-  | 'deactivated';
+  'raised' | 'rn-share-lowered' | 'role' | 'tier' | 'tour' | 're-cited' | 'deactivated';
 
 function hasCitation(rule: RatioRule): rule is RatioRule & { citation: string } {
   return rule.citation !== undefined && rule.citation.trim() !== '';

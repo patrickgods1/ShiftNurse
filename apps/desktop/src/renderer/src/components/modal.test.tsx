@@ -63,8 +63,10 @@ describe('Modal', () => {
     const down = new MouseEvent('pointerdown', { bubbles: true });
     Object.assign(down, { pointerType: 'mouse' });
     outside.dispatchEvent(down);
-    // Radix defers a primary-button outside press until the click that completes it.
+    // Radix defers a primary-button outside press until the click that completes it, and settles
+    // a synthetic (untrusted) click a microtask later; a real click is handled at once.
     outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await act(() => Promise.resolve());
     expect(onInteractOutside).toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });

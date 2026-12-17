@@ -34,12 +34,7 @@ export const PURGING_SUFFIX = '.purging';
 const DAY_MS = 86_400_000;
 
 export type BackupKind =
-  | 'publish'
-  | 'daily'
-  | 'manual'
-  | 'pre-restore'
-  | 'pre-reset'
-  | 'pre-migrate';
+  'publish' | 'daily' | 'manual' | 'pre-restore' | 'pre-reset' | 'pre-migrate';
 
 export const BACKUP_RE =
   /^(publish|daily|manual|pre-restore|pre-reset|pre-migrate)-(.*)-(\d{13})\.sqlite$/;

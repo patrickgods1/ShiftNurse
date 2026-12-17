@@ -12,8 +12,7 @@
  */
 
 export type BalanceCheck =
-  | { ok: true; remainingHours: number }
-  | { ok: false; shortHours: number; message: string };
+  { ok: true; remainingHours: number } | { ok: false; shortHours: number; message: string };
 
 export function checkLeaveBalance(input: {
   balanceHours: number;
