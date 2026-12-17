@@ -249,9 +249,38 @@ describe('a shift floated off before Generate', () => {
     expect(saved.filter((a) => a.id === row.id)).toEqual([
       expect.objectContaining({ shiftTypeId: f.day.id, floatedTo: '5 East', isLocked: true }),
     ]);
-    // She is on 5 East that day, so the solver gives her nothing else here.
+    // She is on 5 East that day, so the solver gives her no other shift worked here. Standby is
+    // another matter: an On call row starts after the float ends and no rule counts it as work
+    // (see 'lets a nurse floated out for the day be on call that evening'), so the solver may
+    // legitimately pick it for some orderings of the fixture's random ids.
+    const onCall = new Set(
+      listShiftTypesForUnit(f.handle.db, f.seeded.unitId)
+        .filter((t) => t.isOnCall)
+        .map((t) => t.id),
+    );
     expect(
-      saved.filter((a) => a.nurseId === row.nurseId && a.date === row.date && a.id !== row.id),
+      saved.filter(
+        (a) =>
+          a.nurseId === row.nurseId &&
+          a.date === row.date &&
+          a.id !== row.id &&
+          !onCall.has(a.shiftTypeId),
+      ),
+    ).toEqual([]);
+  });
+
+  it('lets a nurse floated out for the day be on call that evening', () => {
+    const row = floatOne();
+    const onCall = listShiftTypesForUnit(f.handle.db, f.seeded.unitId).find((t) => t.isOnCall)!;
+    scheduleApi(f.handle.db).createAssignment({
+      periodId,
+      nurseId: row.nurseId,
+      shiftTypeId: onCall.id,
+      date: row.date,
+    });
+    const { violations } = buildScheduleValidation(f.handle.db, periodId).result;
+    expect(
+      violations.filter((v) => v.nurseIds.includes(row.nurseId) && v.dates.includes(row.date)),
     ).toEqual([]);
   });
 });

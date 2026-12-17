@@ -164,6 +164,109 @@ describe('scoring a simulated fix for fairness', () => {
     }
   });
 
+  it('answers a version it has already scored without working the team out again', () => {
+    // Analysis asks about the same few versions thousands of times (every candidate that puts
+    // the same nurse on the same shift); fresh objects with the same numbers are the same version.
+    const { nurses, history, current } = randomUnit(5);
+    const evaluator = new FairnessEvaluator({
+      nurses,
+      history,
+      scope: SCOPE,
+      weights: DEFAULT_FAIRNESS_WEIGHTS,
+    });
+    const first = evaluator.score(current);
+    const again = new Map([...current].map(([id, c]) => [id, { ...c }]));
+    expect(evaluator.score(again)).toBe(first);
+    const full = oracle(nurses, history, again);
+    expect(first.mean).toBe(full.mean);
+    expect([...first.byNurse]).toEqual([...full.byNurse]);
+  });
+
+  it('still scores a version correctly after many others have pushed it out of memory', () => {
+    // A long analysis asks about more versions of one nurse's fortnight than are kept: her
+    // folded totals are dropped every 64 and the remembered team scores after 1,024. A version
+    // rebuilt after that must never be answered with one that was forgotten.
+    const { nurses: unit, history, current } = randomUnit(3);
+    const ana = unit.find((n) => n.contractedHoursPerPeriod > 0)!;
+    // Ana first, so her totals are the first thing a version is told apart by.
+    const nurses = [ana, ...unit.filter((n) => n !== ana)];
+    const evaluator = new FairnessEvaluator({
+      nurses,
+      history,
+      scope: SCOPE,
+      weights: DEFAULT_FAIRNESS_WEIGHTS,
+    });
+    const was = current.get(ana.id)!;
+    const versions: { nightShifts: number; undesirableShifts: number; weekendsWorked: number }[] =
+      [];
+    for (let weekendsWorked = 0; weekendsWorked <= 5; weekendsWorked++) {
+      for (let nightShifts = 0; nightShifts <= 13; nightShifts++) {
+        for (let undesirableShifts = 0; undesirableShifts <= 13; undesirableShifts++) {
+          versions.push({ nightShifts, undesirableShifts, weekendsWorked });
+        }
+      }
+    }
+    expect(versions.length).toBeGreaterThan(1024);
+    const check = (counts: (typeof versions)[number], label: string) => {
+      const world = new Map(current);
+      world.set(ana.id, { ...was, ...counts, availableDays: SCOPE.periodDays });
+      const lean = evaluator.score(world);
+      const full = oracle(nurses, history, world);
+      expect(lean.mean, label).toBe(full.mean);
+      expect([...lean.byNurse], label).toEqual([...full.byNurse]);
+    };
+    for (const [i, v] of versions.entries()) check(v, `version ${i}`);
+    // Back to the first few, long since forgotten.
+    for (const [i, v] of versions.slice(0, 3).entries()) check(v, `version ${i} again`);
+  });
+
+  it('re-scores when two nurses trade their shifts after the team was already scored', () => {
+    // A swap leaves every team total where it was; only who carries what has moved, and a card
+    // that reused the old scores would show Ana and Ben each other's numbers.
+    for (let seed = 1; seed <= 40; seed++) {
+      const { nurses, history, current } = randomUnit(seed);
+      const evaluator = new FairnessEvaluator({
+        nurses,
+        history,
+        scope: SCOPE,
+        weights: DEFAULT_FAIRNESS_WEIGHTS,
+      });
+      const [ana, ben] = nurses;
+      const swapped = new Map(current);
+      swapped.set(ana!.id, current.get(ben!.id)!);
+      swapped.set(ben!.id, current.get(ana!.id)!);
+      for (const world of [current, swapped, current, swapped]) {
+        const lean = evaluator.score(world);
+        const full = oracle(nurses, history, world);
+        expect(lean.mean, `seed ${seed}`).toBe(full.mean);
+        expect([...lean.byNurse], `seed ${seed}`).toEqual([...full.byNurse]);
+      }
+    }
+  });
+
+  it('re-scores a version that differs from one already scored by one nurse alone', () => {
+    // The last nurse in the roster is where a key that stopped short would go blind.
+    for (let seed = 1; seed <= 40; seed++) {
+      const { nurses, history, current, rng } = randomUnit(seed);
+      const evaluator = new FairnessEvaluator({
+        nurses,
+        history,
+        scope: SCOPE,
+        weights: DEFAULT_FAIRNESS_WEIGHTS,
+      });
+      evaluator.score(current);
+      for (const nurse of [nurses[0]!, nurses[nurses.length - 1]!]) {
+        const world = new Map(current);
+        const was = current.get(nurse.id)!;
+        world.set(nurse.id, { ...was, nightShifts: was.nightShifts + rng.nextInt(1, 3) });
+        const lean = evaluator.score(world);
+        const full = oracle(nurses, history, world);
+        expect(lean.mean, `seed ${seed}`).toBe(full.mean);
+        expect([...lean.byNurse], `seed ${seed}`).toEqual([...full.byNurse]);
+      }
+    }
+  });
+
   it('counts a nurse missing from the period counters as having worked nothing', () => {
     const { nurses, history, current } = randomUnit(7);
     const partial = new Map([...current].slice(1));
