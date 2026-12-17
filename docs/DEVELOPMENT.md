@@ -84,6 +84,7 @@ Run from the repo root unless noted.
 | `npm run bench:conflicts` | Times conflict analysis on the scenario period and prints the median and an output hash (the hash must not change in a performance-only change). |
 | `npm run bench:solvers` | Runs every solver on the demo and two fixture units at three seeds and writes [solver-bench.md](solver-bench.md). Needs the CP-SAT runner; takes several minutes. Not part of `npm test`. |
 | `npm run fetch:cpsat -w @shiftnurse/desktop` | Downloads the pinned CP-SAT runner for this machine into `apps/desktop/.cpsat/host` (fails loudly, unlike the `postinstall` step). |
+| `node scripts/check-links.mjs` | Checks that every repo-relative link and `#anchor` in the README, `docs/` and the other top-level Markdown files resolves, as GitHub would resolve it. Run it after moving or renaming a heading; not part of `npm run check`. |
 
 ## Running tests
 
