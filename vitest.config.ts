@@ -74,6 +74,8 @@ export default defineConfig({
         '**/*.run.ts',
         // The in-app smoke driver: it runs only inside the real Electron app (npm run smoke).
         'apps/desktop/src/main/smoke.ts',
+        'apps/desktop/src/main/smoke-scripts.ts',
+        'apps/desktop/src/main/smoke-shots.ts',
         'apps/desktop/src/renderer/src/test/**',
       ],
       reporter: ['text-summary', 'json-summary'],

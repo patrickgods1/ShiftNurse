@@ -80,6 +80,8 @@
 
 `npm run smoke -w @shiftnurse/desktop` / `npm run smoke:packaged -w @shiftnurse/desktop` build and boot the real app headlessly against a temp `userData` (the launcher sets `SHIFTNURSE_SMOKE_USER_DATA` and removes it afterwards), assert the preload bridge and dashboard rendered, and exit non-zero otherwise. `--screenshot <png>` captures the window. Run this after touching main/preload/IPC — unit tests cannot see a wrong-ABI native module or a preload that never ran. With the CP-SAT runner installed it generates with every solver twice (minutes); `SHIFTNURSE_SMOKE_TIMEOUT_MS` raises the 240 s limit for an emulated x64 run. `npm run fetch:cpsat -w @shiftnurse/desktop` fetches the pinned CP-SAT runner for this machine into `apps/desktop/.cpsat/host` and fails loudly (postinstall only warns).
 
+`npm run shots -w @shiftnurse/desktop` (`smoke.mjs --shots <dir>`, harness `main/smoke-shots.ts`) is a smoke sub-mode that loads the demo, captures the README's screens in light and dark plus a hybrid Generate GIF, and writes optimised files to `docs/images/` within a size budget; it needs macOS, `brew install gifski oxipng` and the CP-SAT runner, and the window must stay uncovered while it runs (macOS stops painting occluded windows, so captures come out blank or stale). Its dates follow today, so the whole set is regenerated together; re-run it only when a pictured screen changes, since every re-run adds the whole set to git history.
+
 ## Conventions
 
 - **Start over needs the unit's name typed**; restore and delete-backup prompts are focus-trapped

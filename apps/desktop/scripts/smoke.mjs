@@ -36,12 +36,32 @@
  * A packaged run also reads the copy's Electron fuses before launching it (electron-builder.yml
  * `electronFuses`): a build that still runs as Node or takes NODE_OPTIONS/--inspect fails here.
  * The dev binary is unfused by design, so a dev run skips that check.
+ *
+ *   node scripts/smoke.mjs --shots <dir> [--keep-raw] [--window-size <WxH>]
+ *
+ * `--shots` (`npm run shots`) captures the README's screenshots and Generate GIFs from the dev
+ * app as a smoke sub-mode (src/main/smoke-shots.ts), so the pictures come from the same app, IPC
+ * bridge and temp database the smoke test checks rather than from hand-taken shots that go stale.
+ * The app writes raw frames to a temp folder; once it has printed `[smoke] PASS` and exited 0,
+ * this script optimises them with oxipng and gifski into `<dir>` (resolved against the cwd), prints
+ * their sizes and fails over budget: a GIF over 1.5 MB or more than 6 MB in all, since every
+ * re-run adds the whole set to git history. macOS only, with `brew install gifski oxipng`; the raw
+ * folder is removed unless `--keep-raw`.
  */
-import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
 
@@ -59,6 +79,42 @@ if (windowSize !== undefined && !/^\d{3,5}x\d{3,5}$/.test(windowSize)) {
 }
 const routeIndex = args.indexOf('--screenshot-route');
 const screenshotRoute = routeIndex !== -1 ? args[routeIndex + 1] : undefined;
+const shotsIndex = args.indexOf('--shots');
+const shotsArg = shotsIndex !== -1 ? args[shotsIndex + 1] : undefined;
+const keepRaw = args.includes('--keep-raw');
+
+// Refused before anything is copied or created: a shots run is the dev app on a Mac with the two
+// encoders, and nothing else.
+if (shotsIndex !== -1) {
+  if (shotsArg === undefined || shotsArg.startsWith('--')) {
+    console.error(
+      '[smoke] --shots wants the folder to write the images to, e.g. ../../docs/images',
+    );
+    process.exit(1);
+  }
+  if (packaged || shotIndex !== -1) {
+    console.error(
+      '[smoke] --shots captures the dev app on its own; it cannot be combined with --packaged or --screenshot',
+    );
+    process.exit(1);
+  }
+  // Retina capture, the hiddenInset title bar and the pictured fonts are the macOS app's; shots
+  // from another platform would not match the README's other images.
+  if (process.platform !== 'darwin') {
+    console.error(`[smoke] --shots runs on macOS only (this is ${process.platform})`);
+    process.exit(1);
+  }
+  const missing = ['gifski', 'oxipng'].filter(
+    (tool) => spawnSync(tool, ['--version'], { stdio: 'ignore' }).error !== undefined,
+  );
+  if (missing.length > 0) {
+    console.error(
+      `[smoke] --shots needs ${missing.join(' and ')} on PATH: brew install gifski oxipng`,
+    );
+    process.exit(1);
+  }
+}
+const shotsDir = shotsArg !== undefined ? resolve(shotsArg) : undefined;
 
 // Number('4min') is NaN, and a NaN timer fires at once: the run would kill the app it just
 // started. People and CI set these by hand, so a typo stops the run instead of falling back.
@@ -164,6 +220,16 @@ delete env.ELECTRON_RUN_AS_NODE;
 if (screenshot) env.SHIFTNURSE_SMOKE_SCREENSHOT = screenshot;
 if (windowSize) env.SHIFTNURSE_SMOKE_WINDOW_SIZE = windowSize;
 if (screenshotRoute) env.SHIFTNURSE_SMOKE_SCREENSHOT_ROUTE = screenshotRoute;
+let rawDir;
+if (shotsDir) {
+  rawDir = mkdtempSync(join(tmpdir(), 'shiftnurse-shots-raw-'));
+  env.SHIFTNURSE_SMOKE_SHOTS = rawDir;
+  // The README's images are framed for this size; --window-size still overrides it.
+  if (!windowSize) env.SHIFTNURSE_SMOKE_WINDOW_SIZE = '1280x800';
+  // A hybrid Generate at the demo's own budget takes minutes; set before killAfterMs below reads
+  // it, or the outer timer would kill a healthy run at the smoke test's 240 s.
+  env.SHIFTNURSE_SMOKE_TIMEOUT_MS ??= '1200000';
+}
 
 const PASS = '[smoke] PASS';
 // The app enforces its own limit (SHIFTNURSE_SMOKE_TIMEOUT_MS, default 240 s); this one only
@@ -209,4 +275,94 @@ const outcome = await new Promise((resolve) => {
 
 if (scratch) rmSync(scratch, { recursive: true, force: true });
 rmSync(userDataDir, { recursive: true, force: true });
-process.exit(outcome);
+
+/** Run a tool to completion, echoing its output; false (with the reason) if it failed. */
+function runTool(tool, toolArgs) {
+  const result = spawnSync(tool, toolArgs, { stdio: ['ignore', 'ignore', 'inherit'] });
+  if (result.status === 0) return true;
+  console.error(`[smoke] FAIL: ${tool} ${result.error?.message ?? `exited ${result.status}`}`);
+  return false;
+}
+
+const KB = 1024;
+const MB = 1024 * 1024;
+// Every re-run adds the whole set to git history, so the set is held to a size budget.
+const GIF_LIMIT = 1.5 * MB;
+const TOTAL_LIMIT = 6 * MB;
+const PNG_WARN = 250 * KB;
+
+/**
+ * Optimise what the app captured into `shotsDir`, print the sizes and enforce the budget. Only
+ * after the app passed: half a set of images from a failed run would replace good ones.
+ */
+function encodeShots() {
+  mkdirSync(shotsDir, { recursive: true });
+  // The previous set goes first, or a shot this run no longer takes (live-checks, say) would stay
+  // pictured and counted. Only the harness's own names: the folder holds hand-made files too.
+  for (const file of readdirSync(shotsDir)) {
+    if (/-(light|dark)\.png$/.test(file) || /^generate-.*\.gif$/.test(file)) {
+      rmSync(join(shotsDir, file));
+    }
+  }
+  const written = [];
+  const stills = readdirSync(rawDir)
+    .filter((f) => f.endsWith('.png'))
+    .sort();
+  for (const file of stills) {
+    const raw = join(rawDir, file);
+    if (!runTool('oxipng', ['-o', '4', '--strip', 'safe', '--quiet', raw])) return false;
+    copyFileSync(raw, join(shotsDir, file));
+    written.push(file);
+  }
+  const gifRoot = join(rawDir, 'gif');
+  const themes = existsSync(gifRoot) ? readdirSync(gifRoot).sort() : [];
+  for (const theme of themes) {
+    // No shell, so no glob: gifski gets the frames as an explicit, ordered list.
+    const frames = readdirSync(join(gifRoot, theme))
+      .filter((f) => f.endsWith('.png'))
+      .sort()
+      .map((f) => join(gifRoot, theme, f));
+    const name = `generate-${theme}.gif`;
+    const gifArgs = ['--fps', '8', '--width', '800', '--quiet', '-o', join(shotsDir, name)];
+    if (!runTool('gifski', [...gifArgs, ...frames])) return false;
+    written.push(name);
+  }
+
+  let total = 0;
+  let over = false;
+  const rows = written.map((name) => {
+    const size = statSync(join(shotsDir, name)).size;
+    total += size;
+    return { name, size };
+  });
+  const width = Math.max(...rows.map((r) => r.name.length), 'total'.length);
+  console.log(`[smoke] shots written to ${shotsDir}:`);
+  for (const { name, size } of rows) {
+    console.log(`  ${name.padEnd(width)}  ${(size / KB).toFixed(0).padStart(6)} KB`);
+  }
+  console.log(`  ${'total'.padEnd(width)}  ${(total / KB).toFixed(0).padStart(6)} KB`);
+  for (const { name, size } of rows) {
+    if (name.endsWith('.gif') && size > GIF_LIMIT) {
+      console.error(
+        `[smoke] FAIL: ${name} is ${(size / MB).toFixed(2)} MB, over the 1.5 MB budget`,
+      );
+      over = true;
+    }
+    if (name.endsWith('.png') && size > PNG_WARN) {
+      console.warn(`[smoke] warning: ${name} is ${(size / KB).toFixed(0)} KB, over 250 KB`);
+    }
+  }
+  if (total > TOTAL_LIMIT) {
+    console.error(`[smoke] FAIL: the set is ${(total / MB).toFixed(2)} MB, over the 6 MB budget`);
+    over = true;
+  }
+  return !over;
+}
+
+let exitCode = outcome;
+if (rawDir) {
+  if (outcome === 0 && !encodeShots()) exitCode = 1;
+  if (keepRaw) console.log(`[smoke] raw frames kept in ${rawDir}`);
+  else rmSync(rawDir, { recursive: true, force: true });
+}
+process.exit(exitCode);

@@ -81,6 +81,7 @@ Run from the repo root unless noted.
 | `npm run dist` | Builds, then packages installers with electron-builder (see [Compiling executables](#compiling-executables)). |
 | `npm run smoke -w @shiftnurse/desktop` | Builds and boots the real app headlessly against a temp `userData`, asserts the preload bridge and dashboard rendered. `-- --screenshot <png>` captures the window. Run after touching main/preload/IPC. |
 | `npm run smoke:packaged -w @shiftnurse/desktop` | Same, but boots the packaged `.app`/`.exe` from `release/`. Run after any packaging change. With the CP-SAT runner installed the smoke run generates with every solver twice and takes a few minutes; an emulated x64 run on Apple silicon may need `SHIFTNURSE_SMOKE_TIMEOUT_MS=900000`. |
+| `npm run shots -w @shiftnurse/desktop` | Regenerates the README's screenshots and Generate GIFs in `docs/images/` from the real dev app (a smoke sub-mode on the demo, light and dark), then prints their sizes against the budget. macOS only; needs `brew install gifski oxipng` and the CP-SAT runner, takes several minutes, and the window must stay uncovered while it runs. Re-run it only when a pictured screen changes. |
 | `npm run bench:conflicts` | Times conflict analysis on the scenario period and prints the median and an output hash (the hash must not change in a performance-only change). |
 | `npm run bench:solvers` | Runs every solver on the demo and two fixture units at three seeds and writes [solver-bench.md](solver-bench.md). Needs the CP-SAT runner; takes several minutes. Not part of `npm test`. |
 | `npm run fetch:cpsat -w @shiftnurse/desktop` | Downloads the pinned CP-SAT runner for this machine into `apps/desktop/.cpsat/host` (fails loudly, unlike the `postinstall` step). |
@@ -200,10 +201,11 @@ grouped updates for npm and for the actions themselves.
 
 ## Releasing
 
-1. Bump `version` in **both** `package.json` and `apps/desktop/package.json` (the release
+1. Re-run `npm run shots -w @shiftnurse/desktop` if a pictured screen changed.
+2. Bump `version` in **both** `package.json` and `apps/desktop/package.json` (the release
    workflow refuses a tag that does not match both), merge to `main`.
-2. `git tag vX.Y.Z && git push origin vX.Y.Z`.
-3. [`release.yml`](../.github/workflows/release.yml) first re-runs the CI gate on the tagged commit
+3. `git tag vX.Y.Z && git push origin vX.Y.Z`.
+4. [`release.yml`](../.github/workflows/release.yml) first re-runs the CI gate on the tagged commit
    and refuses a tag that is not on `main`. Then it builds each installer **natively** — mac arm64
    on `macos-15`, mac x64 on `macos-15-intel`, Windows x64 on `windows-2022` — and boots each
    packaged app in smoke mode, **from a copy outside the repo**, generating with every solver and
@@ -211,7 +213,7 @@ grouped updates for npm and for the actions themselves.
    with the three installers and `SHA256SUMS` (no blockmaps: only an
    auto-updater reads them, and there is none yet), and notes from
    [`.github/release-notes.md`](../.github/release-notes.md).
-4. Review the draft (download an installer, check it against `SHA256SUMS`, install it) and press
+5. Review the draft (download an installer, check it against `SHA256SUMS`, install it) and press
    **Publish**. Nothing is public before that.
 
 To do (repository settings): a tag ruleset for `v*` so only maintainers create tags and nobody

@@ -292,8 +292,14 @@ async function start(): Promise<void> {
   mainWindow = createWindow();
   if (isSmokeRun()) {
     // The harness is large and only a smoke run needs it; a normal launch never loads it.
-    const { runSmoke } = await import('./smoke.js');
-    runSmoke(mainWindow, runShutdownSteps);
+    // The README screenshots are a smoke sub-mode, so they get the same temp data and guards.
+    if (process.env.SHIFTNURSE_SMOKE_SHOTS) {
+      const { runShots } = await import('./smoke-shots.js');
+      runShots(mainWindow, runShutdownSteps);
+    } else {
+      const { runSmoke } = await import('./smoke.js');
+      runSmoke(mainWindow, runShutdownSteps);
+    }
   }
   // Deleted backups wait 30 days in the trash; anything past that goes now. Off the startup
   // path like the daily copy: it is disk I/O and audit writes the first paint need not wait for.

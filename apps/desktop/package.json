@@ -16,7 +16,8 @@
     "fetch:cpsat": "node scripts/fetch-cpsat.mjs --strict",
     "dist": "electron-vite build && node scripts/dist.mjs",
     "smoke": "electron-vite build && node scripts/smoke.mjs",
-    "smoke:packaged": "node scripts/smoke.mjs --packaged"
+    "smoke:packaged": "node scripts/smoke.mjs --packaged",
+    "shots": "npm --prefix ../.. run build:packages && electron-vite build && node scripts/smoke.mjs --shots ../../docs/images"
   },
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
