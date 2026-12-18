@@ -1,99 +1,168 @@
+<div align="center">
+
+<img src="apps/desktop/build/icon.png" alt="ShiftNurse icon" width="96">
+
 # ShiftNurse
 
-[![ci](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml/badge.svg)](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml)
-[![release](https://github.com/patrickgods1/ShiftNurse/actions/workflows/release.yml/badge.svg)](https://github.com/patrickgods1/ShiftNurse/actions/workflows/release.yml)
+**Nurse unit schedules that keep to the contract, share the hard shifts fairly, and show what they cost.**
 
-A local desktop app (Electron, Windows 11 and macOS) that builds nurse unit schedules. It
-generates a union/contract-compliant schedule for a scheduling period, scores the result for
-fairness across the team, prices it, and — when demand can't be met — presents ranked
-resolution options instead of an error.
+[![CI](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/patrickgods1/ShiftNurse/actions/workflows/ci.yml)
+[![Coverage 91%](https://img.shields.io/badge/coverage-91%25-brightgreen)](#quality)
+[![Release](https://img.shields.io/github/v/release/patrickgods1/ShiftNurse?filter=v*)](https://github.com/patrickgods1/ShiftNurse/releases)
+[![License: Apache-2.0](https://img.shields.io/github/license/patrickgods1/ShiftNurse)](LICENSE)
+[![Platforms: macOS and Windows 11](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%2011-blue)](#installing)
+[![Node 22.12 or later, to develop](https://img.shields.io/badge/node-%E2%89%A522.12%20(to%20develop)-339933)](docs/DEVELOPMENT.md)
 
-A nurse manager today builds unit schedules by hand against union/contract rules: slow,
-error-prone work where a mistake becomes a grievance. ShiftNurse automates the generation,
-lets the manager override it with live rule validation, and handles the downstream lifecycle
-(fairness scoring, cost pricing, time-off/exchange conflicts, day-of call-offs, publish +
-audit trail) that a schedule goes through in a real unit.
+[Download](https://github.com/patrickgods1/ShiftNurse/releases/latest) ·
+[Features](docs/FEATURES.md) ·
+[IT guide](docs/IT-GUIDE.md) ·
+[Development](docs/DEVELOPMENT.md)
 
-**v1 is manager-only.** Nurses do not log in — every request (time off, shift exchange,
-pickup) is modelled as *a request with a submitter and a decider*, with v1 always setting
-`enteredBy: 'manager'`. That seam is deliberate: nurse self-service later becomes an intake
-surface on the same data model, not a rewrite.
+</div>
 
-**Status:** pre-1.0. Milestones M1–M16 and M18–M44 are complete, with installers verified on
-macOS and on native Windows. Signed installers and self-update (M17) will not be done: builds
-stay unsigned by owner decision (2026-10-19).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/schedule-dark.png">
+  <img src="docs/images/schedule-light.png" width="880" alt="The schedule grid for the demo unit, 5 North Medical-Surgical: nurses down the side, days across the top, 12-hour day and night shifts as coloured blocks. Above the grid, summary chips read 10 requests to decide, 13 hard violations and 4 soft, the period's cost of $527,421 against budget, and 3 things to act on before publishing. Shifts that break a rule carry a red marker, and the staffing row at the bottom shows which days are one nurse short.">
+</picture>
 
-See [ROADMAP.md](ROADMAP.md) for the full plan of record (locked-in decisions, milestone
-detail, verification steps) and [CLAUDE.md](CLAUDE.md) for the conventions and invariants
-this codebase is held to. [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) is the practical "how do I build/run/ship it" guide;
-[ARCHITECTURE.md](ARCHITECTURE.md) covers the "why is it built this way."
+<sub>The demo unit's draft schedule. It leaves 13 slots short of a hard minimum, and ShiftNurse
+shows them rather than hiding them.</sub>
 
-## Features
+A nurse manager builds the unit's schedule by hand, against a union contract and state law, for
+weeks at a time. It is slow work, and a mistake surfaces weeks later as an understaffed night or a
+grievance. ShiftNurse generates the schedule, checks every change against the rules
+as you make it, and carries the schedule through requests, publishing and the day itself.
 
-- **Schedule generation** — three selectable solvers produce a full-period schedule under hard
-  union/contract rules: **Hybrid** (the default: simulated annealing with Google OR-Tools'
-  CP-SAT re-optimising the hardest few days exactly), **SA + LNS** (pure TypeScript, always
-  available) and **CP-SAT** over the whole period. Settings › Generate picks the unit's default;
-  the Generate dialog can override it for one run. See [docs/solver-bench.md](docs/solver-bench.md)
-  for how they compare. Generate produces up to ten variations at once (with an estimate of how
-  long they take on this machine); page through them, preview any on the grid with its changes
-  outlined, compare them side by side with the current draft on staffing, rule breaks, fairness,
-  preferences, overtime and cost, and save the one to keep — nothing changes until you do.
-  **Generate more** carries on with new seeds (variations 4–6 after 1–3), and the schedule already
-  on the grid is scored alongside, so a batch that cannot beat it says so. A
-  manual drag-and-drop grid with live violation badges handles edits afterward.
-- **Rule engine** — rest periods, days off after nights, consecutive-shift limits, contracted
-  hours/FTE (a shortfall is advice; approved paid leave is credited in whole shifts), credential
-  and skill coverage, patient-ratio compliance. Rules are data plus a small evaluator, so a
-  new contract clause is a new rule, not new solver code.
-- **Incompatible staff** — Roster › Kept apart groups two or more nurses who should not work
-  the same hours, with how many of them may overlap at once and optional dates. Judged by the
-  hours actually shared (a mid shift overlapping a day shift counts). Generate avoids pairing
-  them; the grid warns when they are; and whenever they do overlap, a rule-set minimum of staff
-  from outside the group (default 2) must be on with them. Every change is audited with a
-  reason, which never appears on the schedule or in exports.
-- **Acuity-driven demand** — coverage floors, acuity tiers/ratios/HPPD, a same-weekday
-  moving-average forecaster with seasonal index and back-test, and a census grid.
-- **Title 22 staffing record** — on the Demand page, "Staffing record (Title 22)…" exports a CSV
-  or PDF of what 22 CCR § 70217(c) asks a hospital to document: for each day and shift, the
-  required staff, the staff who actually worked, the variance (actual minus required) and the
-  census it was judged by (actual, forecast or floor only), by role (RN, LPN, CNA, and the pooled
-  licensed line where a licensed ratio governs). It covers dates a published or archived schedule
-  holds, up to today; a nurse floated to another unit or whose call-off is open or uncovered is not
-  counted as worked. The regulation asks for the records to be kept for at least one year: export
-  the period when it ends and keep the file. ShiftNurse never deletes published history.
-- **Fairness scoring** — per-nurse and unit-wide distribution of nights, weekends, holidays,
-  on-call and denied requests, weighted by seniority, with trend history. A nurse available all period with no
-  shifts is booked as zero burden, so she is first in line next time.
-- **Cost & pricing** — pay rates, shift differentials, overtime rules, budget-vs-actual and
-  overtime-concentration reporting, and a running cost strip while editing the grid. Weekly
-  hours count each hour in the work week it was worked, as payroll pays it: a night that crosses
-  the week's start is split there. Settings › Rules › Weekly hour cap › "Work week starts at"
-  sets the time the week begins (29 CFR 778.105); set it to payroll's, often the shift change
-  nearest midnight (Saturday 19:00), so no night is split. The same time starts an 8/80 pay
-  period. The rule, Generate, pay and the overtime alerts all read it. "Night nurses' work week
-  starts on/at" gives nurses whose permanent tour is nights a week of their own (Providence
-  Portland–ONA Art. 7.A); each nurse is on one week, chosen by her tour, and left empty everyone
-  is on the unit's. Comp time in place of overtime pay is for public employers only (29 U.S.C.
-  § 207(o)): switch it on under Settings › Pay, record each nurse's election under Roster ›
-  nurse › Leave, and once a published schedule is over, bank it from the Dashboard's cost panel,
-  which credits the nurses' comp balances (overtime past the cap stays paid). Banked credits are
-  final; a wrong figure is corrected by entering payroll's comp balance.
-- **Time off, conflicts & exchanges** — a conflict-detection engine simulates every request
-  against the schedule, ranks resolution options, supports policy-driven auto-resolve with an
-  audit trail, and evaluates 1:1 trades and giveaways for hard-rule and fairness impact.
-  Leave is booked against the shifts dated in it (a nurse off on the 7th can still work the
-  night of the 6th), and paid leave — PTO, paid sick calls, bereavement, paid education —
-  counts toward contracted hours, not toward overtime unless a contract says so.
-- **Publish lifecycle** — versioned publishes, a reasoned post-publish change log, compliance
-  alerts, PDF/CSV/xlsx export, and scheduled backups via SQLite's online backup API.
-- **Day-of console** — call-off handling with a ranked replacement finder and live
-  re-staffing check against the current census.
-- **CSV import/export** for roster and history data (a roster re-import leaves a column the
-  file lacks alone and reactivates no one unasked), and a realistic demo unit to explore
-  from the first-launch welcome screen.
+It is a desktop app for one manager. Everything stays in a database file on that computer.
 
-See [docs/FEATURES.md](docs/FEATURES.md) for these in more detail, and for what the state law presets set.
+## What it does
+
+- **Generates a full schedule** for the period (the demo's is six weeks) without breaking a contract
+  rule on any shift it fills; where there aren't enough nurses, it shows the shifts it couldn't
+  fill. Generate makes up to ten variations; compare them side by side on staffing, rule breaks,
+  fairness, preferences, overtime and cost, and keep the one you want.
+- **Checks every edit as you make it.** 26 rules cover rest between shifts, consecutive shifts,
+  hours in a week and in any 24, patient ratios, credentials, the ban on mandatory overtime,
+  weekends, holidays and more. Drag a shift on the grid and its markers update at once.
+- **Staffs to acuity.** Coverage floors, patient ratios and a census forecast set how many nurses
+  each shift needs. Acuity can only raise staffing above the floor, never lower it.
+- **Shares the hard shifts fairly.** Nights, weekends, holidays and on-call are tracked per nurse
+  across periods, as a share of the days each nurse was available, so the next schedule makes up
+  for the last.
+- **Prices the schedule.** Pay rates, shift differentials, daily and weekly overtime, 8/80 and
+  California's daily rules, with budget against actual and a running cost while you edit.
+- **Turns conflicts into choices.** Every time-off request and shift trade is tested against the
+  schedule, and when demand can't be met you get ranked options, each with its effect on
+  coverage, fairness and cost, instead of an error.
+- **Runs the day.** The Today page tracks who is on shift, finds ranked replacements for a call-off,
+  and orders who goes home first when the census drops.
+- **Keeps the record.** Published versions, a change log with reasons, an audit log the database
+  refuses to edit, PDF, CSV and Excel exports, a Title 22 staffing record and automatic backups.
+
+Version 1 is for the manager alone: nurses don't log in. Each request is stored with who submitted
+it and who decided it, so a nurse-facing app can be added later without changing the data.
+
+The features, in more detail: [docs/FEATURES.md](docs/FEATURES.md).
+
+## A tour
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/generate-dark.gif">
+  <img src="docs/images/generate-light.gif" width="800" alt="Animation: the Generate dialog on the demo unit asks for three options with the recommended solver. Each option reports its progress and then how many shifts it leaves short; the first is previewed on the grid with its changes outlined, and saved as the draft.">
+</picture>
+
+<sub>Generate on the demo unit: three options, the first previewed on the grid and saved.</sub>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/compare-dark.png">
+  <img src="docs/images/compare-light.png" width="420" alt="The Compare options table: the schedule on the grid beside three generated options, row by row, for short shifts, rule breaks, warnings, nights and weekends each, preferences, nurses under contract, average and lowest fairness, overtime, total cost, against budget and shifts that change. The best value in each row is marked.">
+</picture>
+<br><sub><b>Compare.</b> Each generated option beside the schedule on the grid, with the best on every row marked.</sub>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/requests-dark.png">
+  <img src="docs/images/requests-light.png" width="420" alt="The Requests page: counts of hard conflicts, soft conflicts and slots short, a list of ratio breaches by date, and for the selected one a ranked list of fixes, such as assigning a named nurse at authorised extra hours, each with its effect on coverage, fairness and cost and an Apply button.">
+</picture>
+<br><sub><b>Requests.</b> A ratio breach with ranked fixes, each priced and scored for fairness.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/today-dark.png">
+  <img src="docs/images/today-light.png" width="420" alt="The Today page: nurses on shift now, open call-offs and short shifts, the current day shift's required and staffed counts by role, the census entry, and a census-drop panel listing which aide goes home first and why.">
+</picture>
+<br><sub><b>Today.</b> The shift in progress, against the census, with who goes home first when it drops.</sub>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/fairness-dark.png">
+  <img src="docs/images/fairness-light.png" width="420" alt="The Fairness page: average fairness, the range from lowest to highest, how evenly the burden is shared and the biggest gap, then a table of each burden (nights, weekends, holidays, on-call, preferences, hours over contract) with its weight, unevenness and range across nurses.">
+</picture>
+<br><sub><b>Fairness.</b> Who carries more than their share, and of what.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demand-dark.png">
+  <img src="docs/images/demand-light.png" width="420" alt="The Staffing needs page: a census forecast for each day and shift of the period, built from history with a seasonal adjustment, with buttons to propose figures from history and to export the Title 22 staffing record.">
+</picture>
+<br><sub><b>Staffing needs.</b> A census forecast from history that sets each shift's demand.</sub>
+</td>
+<td width="50%" valign="top">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-state-law-dark.png">
+  <img src="docs/images/setup-state-law-light.png" width="420" alt="Step 1 of the setup guide, State and contract law, with California chosen. The page lists what California asks: Title 22 ratios by unit type, breaks, Labor Code 510 overtime, and the questions about a 12-hour alternative workweek.">
+</picture>
+<br><sub><b>Setup.</b> A state preset fills in what the law asks, and says what it filled in.</sub>
+</td>
+</tr>
+</table>
+
+## How a schedule moves through ShiftNurse
+
+```mermaid
+flowchart LR
+  setup["Set up the unit<br/>state preset, contract rules,<br/>roster, staffing floors"] --> generate
+  generate["Generate<br/>up to ten variations"] --> review
+  review["Review and edit<br/>live rule checks,<br/>fairness, cost"] --> requests
+  requests["Decide requests<br/>ranked fixes for<br/>each conflict"] --> publish
+  publish["Publish<br/>versioned, audited,<br/>exported, backed up"] --> today
+  today["Run the day<br/>call-offs, census,<br/>who goes home"] --> ledger
+  ledger["Fairness ledger<br/>nights, weekends, holidays<br/>carried forward"] -. next period .-> generate
+```
+
+## Law and contract presets
+
+Choosing a state in Settings › Unit (or in the setup guide) fills in what that state's law asks.
+A preset only tightens: it switches rules on and never off, and each cites its statute. Presets
+are a starting point, not legal advice: check them against your contract and your state's law.
+
+| Preset | What it sets |
+|---|---|
+| California | Title 22 ratios by unit type and Labor Code § 510 overtime. With a 12-hour alternative workweek, no nurse may be required past 12 hours in any 24 (16 in a declared emergency) |
+| Oregon | The ORS 441.765 ratio table, the nursing-assistant caps when CNAs take every patient, and the ban on mandatory overtime |
+| Massachusetts | ICU nurses at 1:2, the ban on mandatory overtime, and at most 16 consecutive hours, then 8 off |
+| New York, Washington, Connecticut, New Jersey | The ban on mandatory overtime |
+| Texas | The ban on mandatory overtime only, with no hour caps |
+| Illinois | The ban on mandatory overtime, a required holdover of at most 4 hours, and 8 hours off after a 12-hour stretch with required overtime |
+| Pennsylvania | The ban on mandatory overtime, and 10 hours off after more than 12 consecutive hours |
+| Rhode Island | The ban on mandatory overtime, and no one required past 12 consecutive hours |
+| West Virginia | The ban on mandatory overtime, at most 16 hours in any 24, and 8 hours off after 12 or more |
+| Alaska | The ban on mandatory overtime, at most 14 consecutive hours, and 10 hours of rest between shifts (this app's reading, not checked against the enacted text) |
+| Maine, New Hampshire | No ban on mandatory overtime. A required holdover past 12 consecutive hours only in a recorded emergency, then 10 hours off (8 in New Hampshire) |
+| Minnesota | Nothing: its law is a right to refuse unsafe hours, which only the nurse can judge |
+| VA (federal, Title 38) | The § 7459 cap on required hours, rest, weekends and tours, § 7453 premiums, in-lieu holidays and a Title 5 leave policy, read from the VA–NNU 2023 Master Agreement |
+
+Only California, Oregon and Massachusetts set patient ratios; on other units you set your own.
+California and Oregon also count a charge nurse who takes no patients toward the ratio's staff, and
+California an hour of break relief per nurse, so their presets raise how many nurses a shift needs.
+Each preset in full: [docs/FEATURES.md](docs/FEATURES.md#law-and-contract-presets).
 
 ## What ShiftNurse does not enforce yet
 
@@ -111,19 +180,16 @@ These are yours to do by hand until the app handles them (the same list is in Se
 - California's shortened alternative-workweek day (Wage Order 5 § 3(B)(2)): when you require a 12-hour nurse to work fewer hours than scheduled, that day's overtime is past 8 hours at 1.5× and past 12 at 2×; the app prices the day by the unit's usual rules.
 - Patient-by-patient assignment records (22 CCR § 70217(d)) are not kept here.
 
-## Law and contract presets
-
-The state and VA presets in Settings › Unit, and what each sets, are in [docs/FEATURES.md](docs/FEATURES.md#law-and-contract-presets).
-
 ## Installing
 
 Download the installer for your computer from the
-[releases page](https://github.com/patrickgods1/ShiftNurse/releases): `…-mac-arm64.dmg` for a Mac
-with Apple silicon (M1 or later), `…-mac-x64.dmg` for an Intel Mac, `…-win-x64.exe` for 64-bit
-Windows 11.
+[latest release](https://github.com/patrickgods1/ShiftNurse/releases/latest): `…-mac-arm64.dmg` for
+a Mac with Apple silicon (M1 or later), `…-mac-x64.dmg` for an Intel Mac, `…-win-x64.exe` for 64-bit
+Windows 11. The first time ShiftNurse opens, the welcome screen offers a demo unit to explore or a
+setup guide for your own.
 
-Unsigned by owner decision (2026-10-19): the builds are not code-signed, so your computer warns that it cannot verify the developer the
-first time ShiftNurse opens:
+The builds are not code-signed (an owner decision, 2026-10-19), so your computer warns that it
+cannot verify the developer the first time ShiftNurse opens:
 
 - **macOS**: open the `.dmg` and drag ShiftNurse to Applications, then open it once. macOS says
   it cannot verify the developer: click **Done**. Then open **System Settings › Privacy &
@@ -137,10 +203,13 @@ first time ShiftNurse opens:
 
 Each release lists the SHA-256 of every file in `SHA256SUMS`. To check a download, run
 `shasum -a 256 <file>` (macOS Terminal) or `certutil -hashfile <file> SHA256` (Windows PowerShell)
-and compare the output with the file's line. ShiftNurse keeps its database in your user folder;
-installing a newer version keeps it, and an update that changes the database backs it up first.
-To verify where a download came from, run `gh attestation verify <file> -R patrickgods1/ShiftNurse`;
-releases from 0.2.0 on carry build-provenance attestations. Deploying to many computers? See [For hospital IT](#for-hospital-it).
+and compare the output with the file's line. Releases from 0.2.0 on also carry a build-provenance
+attestation: `gh attestation verify <file> -R patrickgods1/ShiftNurse` checks that a download was
+built by this repository's release workflow.
+
+ShiftNurse keeps its database in your user folder. Installing a newer version keeps it, and an
+update that changes the database backs it up first. ShiftNurse tells you when a newer release is
+out; it cannot update itself.
 
 ## For hospital IT
 
@@ -172,7 +241,82 @@ write reasons as you would for a grievance file. Nothing is encrypted yet: use f
 The full list of what the file holds is in
 [docs/IT-GUIDE.md](docs/IT-GUIDE.md#what-data-shiftnurse-stores).
 
-## Developing
+## Under the hood
+
+```mermaid
+flowchart LR
+  renderer["Renderer<br/>React UI"] -- "typed IPC" --> main["Main process<br/>Electron"]
+  renderer --> core["packages/core<br/>rules, solver, fairness, cost"]
+  main --> db["packages/db<br/>SQLite, migrations, repositories"]
+  main --> core
+  db --> core
+  main --> worker["Solver worker thread"]
+  worker --> runner["CP-SAT runner<br/>C++ process, OR-Tools"]
+```
+
+**A pure core.** `packages/core` holds the rules, the solvers, fairness and pay as plain
+TypeScript that imports nothing from Electron, the database or Node's I/O; lint and the compiler
+enforce it. The database belongs to the main process alone, and the window reaches it through a
+typed IPC surface shaped like a future HTTP API. So moving to a server later is a re-hosting job,
+not a rewrite.
+
+**Wall-clock time.** Contracts are written in wall-clock time: "10 hours between shifts", "no more
+than 4 consecutive 12-hour shifts". A schedule kept in UTC would make one night 11 hours long and
+another 13 at the twice-yearly clock changes, and every rest check would drift by an hour on those
+days. ShiftNurse keeps the schedule on a local timeline in which every day is 1,440 minutes and the
+clock never changes, takes a shift's length from its declared hours, and counts real elapsed time
+only where pay and the statutory hour caps need it. The tests run in New York's time zone, so a
+slip back to local-clock arithmetic fails the daylight-saving suites on any machine.
+
+**Three solvers.**
+
+Generate offers three, behind one interface. Whichever runs, its schedule goes
+back through the same rule engine as a manual edit before you see it.
+
+- **Hybrid** (the default): simulated annealing in eight chunks, and between them Google
+  OR-Tools' CP-SAT re-solves the worst three days exactly, with every other shift held fixed.
+- **SA + LNS**: simulated annealing with ruin-and-recreate moves, in TypeScript, always available.
+- **CP-SAT** over the whole period: it reports a bound, but its relaxation is weak for this
+  objective.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/bench-dark.svg">
+  <img src="docs/images/bench-light.svg" width="720" alt="Bar chart of how far each solver's median objective sits above the best solver's on each of three benchmark units. demo: Hybrid best, SA + LNS 4.2% above, CP-SAT 259% above. synthetic-24: Hybrid best, SA + LNS 7.9% above, CP-SAT 175% above. small-8: Hybrid and SA + LNS tied, CP-SAT 0.1% above.">
+</picture>
+
+| Unit | Hybrid | SA + LNS | CP-SAT |
+|---|--:|--:|--:|
+| demo | **98,054** (31 s) | 102,146 (10 s) | 351,574 (97 s) |
+| synthetic-24 | **5,449** (28 s) | 5,882 (4 s) | 14,994 (21 s) |
+| small-8 | **13,362** (11 s) | **13,362** (2 s) | 13,370 (13 s) |
+
+<sub>Median objective over seeds 1–10 (lower is better) and median run time, from
+`BENCH_SEEDS=10 npm run bench:solvers` on an Apple M1, 2026-12-18. The units are the frozen test
+scenario (named "demo" from earlier runs; not the 5 North demo above), a synthetic 24-nurse unit
+over four weeks, and an 8-nurse unit over two weeks too tight to fill every floor. Every run is in
+[docs/solver-bench.md](docs/solver-bench.md).</sub>
+
+The hybrid is the default because it gives the better schedule where the comparison is clean: on
+the 24-nurse unit, which is built the same way every run, it beat SA + LNS on all 10 seeds, by 7.9%
+at the median, and the two tie on the small unit. It takes three to seven times as long. The demo
+row is rebuilt with new ids for every run, so its ordering moves between runs (SA + LNS was ahead
+by about 4% in October; the hybrid is now) and settles nothing. CP-SAT on its own came last on the
+two larger units and tied on the small one. If the OR-Tools runner is missing or fails, Generate
+falls back to SA + LNS and says so.
+
+### Quality
+
+- 5,385 tests across 404 files, all passing on `main` in December 2026 (macOS, with the CP-SAT
+  runner required). Line coverage is 93% and statement coverage 91%, on Linux.
+- CI runs lint and type checks on Linux and the tests on Linux, macOS and Windows, and boots the
+  real app headlessly on Linux.
+- Every installer is built on its own platform and, before a release is drafted, launched from
+  outside the repository in a self-test that generates with each solver, publishes, exports and
+  runs the day-of console.
+- Domain code is written test-first, and tests are named for what a nurse manager would say:
+  "flags the night-to-day turnaround".
+
+## Development
 
 ```bash
 git clone https://github.com/patrickgods1/ShiftNurse.git
@@ -182,8 +326,26 @@ npm run dev     # builds the packages, then runs the app with hot reload
 npm run check   # lint + typecheck + test, the gate CI runs
 ```
 
-Prerequisites, every command, tests, releasing and packaging are in
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+You need Node 22.12 or later to build ShiftNurse; the installed app needs nothing. Prerequisites,
+every command, tests, packaging and releasing are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+[ARCHITECTURE.md](ARCHITECTURE.md) explains why the app is built this way, and
+[ROADMAP.md](ROADMAP.md) is the plan of record.
+
+## Status
+
+ShiftNurse is at version 0.2.0 and not yet 1.0. Milestones M1–M16 and M18–M44 are done, and the
+installers have been checked on macOS and Windows 11. Code signing and self-update (M17) will not
+be done: the builds stay unsigned by the owner's decision. What comes next is in
+[ROADMAP.md](ROADMAP.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [CHANGELOG.md](CHANGELOG.md) for what
+changed in each release. If you use Claude Code here, start with [CLAUDE.md](CLAUDE.md): it sets
+out the conventions and invariants, the wall-clock time model above all.
+
+Most of this code was written with Claude Code; the CLAUDE.md files and an AI pre-commit review
+are part of the workflow, and every change goes through the same tests and CI.
 
 ## Credits and references
 
@@ -248,11 +410,9 @@ the nurse rostering problem and on the local-search methods it uses:
    *European Journal of Operational Research* 237(1):71–81, 2014.
    [doi:10.1016/j.ejor.2014.01.039](https://doi.org/10.1016/j.ejor.2014.01.039)
 
-## Contributing / working in this repo
+## License
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, and [CHANGELOG.md](CHANGELOG.md) for
-what changed in each release.
-
-If you're using Claude Code in this repository, start with [CLAUDE.md](CLAUDE.md) — it
-documents the conventions, invariants (especially the wall-clock time model in
-`packages/core/src/domain/time.ts`), and the skills/hooks set up under `.claude/`.
+ShiftNurse is licensed under the [Apache License 2.0](LICENSE). The CP-SAT runner's bundled
+components keep their own licences, listed in
+[native/cpsat-runner/THIRD_PARTY_NOTICES.md](native/cpsat-runner/THIRD_PARTY_NOTICES.md). Vendored
+skills in `.claude/skills` keep their upstream licences; see each SOURCE.md.

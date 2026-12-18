@@ -35,11 +35,13 @@ export interface SolverSettings {
 export const DEFAULT_SOLVER_SETTINGS: SolverSettings = { solverId: DEFAULT_SOLVER_ID };
 
 /**
- * Measured by `npm run bench:solvers` (docs/solver-bench.md, 2026-10-19): the hybrid had the best
- * median objective on the demo unit (−5% vs SA + LNS, every floor filled) and a 24-nurse synthetic
- * unit (−6%), and was within 2 points of SA + LNS on a small tight one. Whole-period CP-SAT lost to
- * SA + LNS on all three — on the demo it left 13–17 floors short (up to 8 on one shift) against
- * 0–2 — so it comes last.
+ * Measured by `BENCH_SEEDS=10 npm run bench:solvers` (docs/solver-bench.md, 2026-12-18). The clean
+ * comparison is the 24-nurse synthetic unit, built identically every run: the hybrid beat SA + LNS
+ * on all 10 seeds (7.9% at the median) for about 7× the run time, and the two tie on the small
+ * tight unit. The demo row is re-seeded with fresh ids for every run, so its ordering is noise: the
+ * hybrid's median led by 4.2% here, SA + LNS led by 4.1% on 2026-10-22. Whole-period CP-SAT came
+ * last on the two larger units (on the demo its median left 13 floors short, up to 6 on one shift,
+ * against the others' 2) and tied on the small one, so it comes last.
  */
 export const FALLBACK_ORDER: readonly SolverId[] = ['hybrid', 'sa-lns', 'cp-sat'];
 

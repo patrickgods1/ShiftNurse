@@ -166,16 +166,18 @@ in [README.md › Credits and references](README.md#credits-and-references):
 - **SA + LNS** (pure TS): annealing with ruin-and-recreate and the two-nurse block swaps from
   Ceschia, Guido & Schaerf (2020). Fast, always available, no optimality bound.
 - **CP-SAT** over the whole period: correct, and it reports a bound — but its linear relaxation
-  is weak for this objective, and on the demo unit it left 13–17 floors short (up to 8 on one
-  shift) where the annealer left 0–2 (2026-10-19 bench). Its fast parallel portfolio is not
+  is weak for this objective, and on the demo unit its median left 13 floors short (up to 6 on one
+  shift) where the annealer left 2 (2026-12-18 bench, ten seeds). Its fast parallel portfolio is not
   deterministic; the deterministic interleaved mode is slower still. Kept for small units and for
   a proven bound.
 - **Hybrid** (default): anneal in eight chunks, and between them hand the worst three days to
   CP-SAT with every other shift fixed. A window is a few hundred variables, solved to
   optimality in well under a second, and it is exactly where annealing is weakest — a knot of
-  rest rules across adjacent days that no single move can untie. Best median objective on the
-  demo (−5%) and a 24-nurse unit (−6%); about 3× the annealer's run time on the demo, 8× on the
-  24-nurse unit.
+  rest rules across adjacent days that no single move can untie. On the 24-nurse unit, the one
+  built identically every run, it beat SA + LNS on all ten seeds (7.9% at the median), and the two
+  tie on a small tight unit; about 3× the annealer's run time on the demo, 7× on the 24-nurse unit
+  (2026-12-18 bench, ten seeds). The demo row is rebuilt with fresh ids each run, so its ordering
+  moves between runs and decides nothing.
 
 Two properties hold for every backend. **One judge**: CP-SAT's model is a second statement of
 the rules, so its answers go back through the same gate every annealer move passes, judged on the roster
