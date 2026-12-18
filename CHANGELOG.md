@@ -6,6 +6,8 @@ tags. Each release's notes link here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
 ### Before you upgrade
 
 - **Seniority ties break by employee number, compared as numbers (E9 before E10), everywhere.**
@@ -612,5 +614,6 @@ request.
 - Spreadsheet exports cannot carry formulas (CSV injection).
 - drizzle-orm 0.45.3 (GHSA-gpj5-g38j-94v9).
 
-[Unreleased]: https://github.com/patrickgods1/ShiftNurse/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/patrickgods1/ShiftNurse/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/patrickgods1/ShiftNurse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/patrickgods1/ShiftNurse/releases/tag/v0.1.0
