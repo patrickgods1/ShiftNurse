@@ -472,18 +472,20 @@ the icon moves to M18. v0.1.0 ships unsigned: macOS users are told to run `xattr
 users to click past SmartScreen, and an installed copy has no way to learn that a fix exists — the
 crash-on-launch fix in PR #6 reached nobody who had already installed the first draft. Signing and
 self-update will not be started. The icon landed with M18 › Phase 8, and the "new version available"
-banner ships (`main/updates.ts`); its box waits for a packaged build to show it for a real release.
+banner ships (`main/updates.ts`), shown by an installed v0.1.0 for the published v0.2.0 (2026-12-18).
 - Not doing: Apple Developer ID signing and notarisation, Windows Authenticode signing, and
   `electron-updater` (a "restart to update" prompt).
 - [x] An app icon (`apps/desktop/build/icon.{icns,ico,png}`) — installers use Electron's default
       (drawn: `build/icon.png` from `scripts/make-icon.mjs`; tick once a packaged build shows it)
       (M18 Phase 8: all three committed; both mac apps carry the .icns, the Windows exe all seven
       .ico images)
-- [ ] An in-app "new version available" banner from GitHub's release list, newest vX.Y.Z app release (`main/updates.ts`;
+- [x] An in-app "new version available" banner from GitHub's release list, newest vX.Y.Z app release (`main/updates.ts`;
       tick once a packaged v0.1.x has shown it for a published v0.1.y)
+      (2026-12-18: an installed v0.1.0 showed "ShiftNurse 0.2.0 is available" once v0.2.0 was
+      published, checked by the owner; a fresh v0.1.0 profile logged the same release)
 
-Fuses and the release gate landed first (review-fix phase 19). The banner box is verified by hand
-once v0.1.0 is installed and a later release is published.
+Fuses and the release gate landed first (review-fix phase 19). The banner box was verified by hand
+on 2026-12-18: v0.1.0 installed, v0.2.0 published.
 
 ### M18 — Release hardening ✅
 The 2026-10-03 release audit: data safety, renderer correctness, maintainability, tests, the
