@@ -1,5 +1,5 @@
 /**
- * The M15 solver benchmark: every backend, three seeds, three units, written to
+ * The M15 solver benchmark: every backend, three seeds (`BENCH_SEEDS` for more), three units, written to
  * docs/solver-bench.md. `FALLBACK_ORDER` in core cites the result.
  *
  * Units:
@@ -58,7 +58,17 @@ import { CpsatRunner, resolveRunnerPath } from './cpsat-process.js';
 import { solveCpsat, solveHybrid } from './ortools-solvers.js';
 
 const ITERATIONS = 200_000;
-const SEEDS = [1, 2, 3];
+/**
+ * Seeds 1..N. Three by default; `BENCH_SEEDS` raises it when three medians are too close to call
+ * (the demo's seed-to-seed spread can exceed the gap between two solvers).
+ */
+function parseSeedCount(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === '') return 3;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1) throw new Error('BENCH_SEEDS: expected a positive integer');
+  return n;
+}
+const SEEDS = Array.from({ length: parseSeedCount(process.env.BENCH_SEEDS) }, (_, i) => i + 1);
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const OUT = process.env.BENCH_OUT
   ? resolve(REPO_ROOT, process.env.BENCH_OUT)
@@ -280,7 +290,7 @@ it.skipIf(RUNNER === undefined)(
         'Each column is its own median over the seeds, so the parts need not add up to the Objective.',
     );
     lines.push('');
-    lines.push('## Median over seeds 1–3');
+    lines.push(`## Median over seeds 1–${SEEDS.length}`);
     lines.push('');
     lines.push(
       '| Unit | Solver | Objective | Coverage | Hours | Fairness | Preferences | Cost | Floors short | Most short on one shift | Time (s) |',

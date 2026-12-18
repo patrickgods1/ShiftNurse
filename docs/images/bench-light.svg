@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="324" viewBox="0 0 720 324" role="img" aria-labelledby="title desc">
+<title id="title">Solver benchmark: gap to the best solver on each unit</title>
+<desc id="desc">demo: Hybrid (default) best, SA + LNS +4.2%, CP-SAT +259%. synthetic-24: Hybrid (default) best, SA + LNS +7.9%, CP-SAT +175%. small-8: Hybrid (default) best (tied), SA + LNS best (tied), CP-SAT tied (+0.1%).</desc>
+<rect width="720" height="324" fill="#ffffff"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<text x="0" y="20" font-size="15" font-weight="600" fill="#191919">How far each solver's median objective is from the best on that unit</text>
+<text x="0" y="40" font-size="12" fill="#666666">Percent above the best (0 = best; lower is better). Median of seeds 1–10.</text>
+<rect x="0" y="52" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="15" y="61" font-size="12" fill="#191919">Hybrid (default)</text>
+<rect x="147" y="52" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="162" y="61" font-size="12" fill="#191919">SA + LNS</text>
+<rect x="238" y="52" width="10" height="10" rx="2" fill="#00b894"/>
+<text x="253" y="61" font-size="12" fill="#191919">CP-SAT</text>
+<line x1="150" y1="74" x2="150" y2="260" stroke="#c2c2c2" stroke-width="1"/>
+<text x="150" y="276" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<line x1="260" y1="74" x2="260" y2="260" stroke="#e7e7e7" stroke-width="1"/>
+<text x="260" y="276" font-size="11" fill="#666666" text-anchor="middle">5%</text>
+<line x1="370" y1="74" x2="370" y2="260" stroke="#e7e7e7" stroke-width="1"/>
+<text x="370" y="276" font-size="11" fill="#666666" text-anchor="middle">10%</text>
+<line x1="480" y1="74" x2="480" y2="260" stroke="#e7e7e7" stroke-width="1"/>
+<text x="480" y="276" font-size="11" fill="#666666" text-anchor="middle">15%</text>
+<line x1="590" y1="74" x2="590" y2="260" stroke="#e7e7e7" stroke-width="1"/>
+<text x="590" y="276" font-size="11" fill="#666666" text-anchor="middle">20%</text>
+<text x="138" y="105" font-size="13" font-weight="600" fill="#191919" text-anchor="end">demo</text>
+<circle cx="150" cy="85" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="158" y="89" font-size="11" fill="#191919">best</text>
+<path d="M150,94 H237.81063495624858 Q241.81063495624858,94 241.81063495624858,98 V104 Q241.81063495624858,108 237.81063495624858,108 H150 Z" fill="#f47230"/>
+<text x="249.81063495624858" y="105" font-size="11" fill="#191919">+4.2%</text>
+<path d="M150,110 H586 Q590,110 590,114 V120 Q590,124 586,124 H150 Z" fill="#00b894"/>
+<path d="M576,126 l6,-18 M581,126 l6,-18" stroke="#ffffff" stroke-width="2"/>
+<text x="598" y="121" font-size="11" fill="#191919">+259% (off scale)</text>
+<text x="138" y="173" font-size="13" font-weight="600" fill="#191919" text-anchor="end">synthetic-24</text>
+<circle cx="150" cy="153" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="158" y="157" font-size="11" fill="#191919">best</text>
+<path d="M150,162 H320.8210680858873 Q324.8210680858873,162 324.8210680858873,166 V172 Q324.8210680858873,176 320.8210680858873,176 H150 Z" fill="#f47230"/>
+<text x="332.8210680858873" y="173" font-size="11" fill="#191919">+7.9%</text>
+<path d="M150,178 H586 Q590,178 590,182 V188 Q590,192 586,192 H150 Z" fill="#00b894"/>
+<path d="M576,194 l6,-18 M581,194 l6,-18" stroke="#ffffff" stroke-width="2"/>
+<text x="598" y="189" font-size="11" fill="#191919">+175% (off scale)</text>
+<text x="138" y="241" font-size="13" font-weight="600" fill="#191919" text-anchor="end">small-8</text>
+<circle cx="150" cy="221" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="158" y="225" font-size="11" fill="#191919">best (tied)</text>
+<circle cx="150" cy="237" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="158" y="241" font-size="11" fill="#191919">best (tied)</text>
+<path d="M150,246 H150.65858404430475 Q151.3171680886095,246 151.3171680886095,246.65858404430475 V259.34141595569525 Q151.3171680886095,260 150.65858404430475,260 H150 Z" fill="#00b894"/>
+<text x="159.3171680886095" y="257" font-size="11" fill="#191919">tied (+0.1%)</text>
+<text x="0" y="312" font-size="11" fill="#666666">npm run bench:solvers, 2026-12-18, darwin 27.2.0, Apple M1 × 8. Raw medians: docs/solver-bench.md.</text>
+</g>
+</svg>

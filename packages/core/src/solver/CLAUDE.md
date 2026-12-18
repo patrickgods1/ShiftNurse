@@ -14,7 +14,7 @@
   the benchmark), `solver-choice.ts` / `solver-backends.ts` (availability and fallback),
   `solver-bench.run.ts` (`npm run bench:solvers`).
 
-`npm run bench:solvers` runs every solver × three units × three seeds → `docs/solver-bench.md`. Needs the runner; minutes; not part of `npm test`. `FALLBACK_ORDER` cites its result.
+`npm run bench:solvers` runs every solver × three units × three seeds (`BENCH_SEEDS=10` for ten, as the committed run does; the demo row is rebuilt with fresh ids every run, so compare solvers on synthetic-24, which is not) → `docs/solver-bench.md`. Needs the runner; minutes; not part of `npm test`. `FALLBACK_ORDER` cites its result.
 
 ## Conventions
 
